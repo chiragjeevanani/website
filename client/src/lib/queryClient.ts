@@ -1,56 +1,96 @@
-import { QueryClient, QueryFunction } from "@tanstack/react-query";
+import { QueryClient } from "@tanstack/react-query";
 
-async function throwIfResNotOk(res: Response) {
-  if (!res.ok) {
-    const text = (await res.text()) || res.statusText;
-    throw new Error(`${res.status}: ${text}`);
+async function handleResponse(response: Response) {
+  if (response.status === 401) {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    window.location.href = '/login';
+    throw new Error('Session expired. Please login again.');
+  }
+
+  const text = await response.text();
+  if (!text) {
+    if (!response.ok) {
+      throw new Error(`Request failed: ${response.statusText}`);
+    }
+    return null;
+  }
+
+  try {
+    const data = JSON.parse(text);
+    if (!response.ok) {
+      throw new Error(data.message || `Request failed: ${response.statusText}`);
+    }
+    return data;
+  } catch (e) {
+    if (!response.ok) {
+      throw new Error(`Request failed: ${response.statusText}`);
+    }
+    return text;
   }
 }
 
-export async function apiRequest(
-  method: string,
-  url: string,
-  data?: unknown | undefined,
-): Promise<Response> {
-  const res = await fetch(url, {
+export async function apiRequest(method: string, url: string, data?: any) {
+  const token = localStorage.getItem('token');
+  const headers: HeadersInit = {
+    'Content-Type': 'application/json',
+  };
+
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+
+  const response = await fetch(url, {
     method,
-    headers: data ? { "Content-Type": "application/json" } : {},
+    headers,
     body: data ? JSON.stringify(data) : undefined,
-    credentials: "include",
+    credentials: 'include',
   });
 
-  await throwIfResNotOk(res);
-  return res;
+  return handleResponse(response);
 }
 
-type UnauthorizedBehavior = "returnNull" | "throw";
-export const getQueryFn: <T>(options: {
-  on401: UnauthorizedBehavior;
-}) => QueryFunction<T> =
-  ({ on401: unauthorizedBehavior }) =>
-  async ({ queryKey }) => {
-    const res = await fetch(queryKey.join("/") as string, {
-      credentials: "include",
+async function defaultFetcher({ queryKey }: { queryKey: any[] }) {
+  const [url, params] = queryKey;
+  
+  if (!url) {
+    throw new Error('No URL provided');
+  }
+
+  let fullUrl = url;
+  if (params && typeof params === 'object') {
+    const searchParams = new URLSearchParams();
+    Object.entries(params).forEach(([key, value]) => {
+      if (value !== undefined && value !== null && value !== '') {
+        searchParams.append(key, String(value));
+      }
     });
-
-    if (unauthorizedBehavior === "returnNull" && res.status === 401) {
-      return null;
+    const queryString = searchParams.toString();
+    if (queryString) {
+      fullUrl = `${url}?${queryString}`;
     }
+  }
 
-    await throwIfResNotOk(res);
-    return await res.json();
-  };
+  const token = localStorage.getItem('token');
+  const headers: HeadersInit = {};
+
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+
+  const response = await fetch(fullUrl, {
+    headers,
+    credentials: 'include',
+  });
+
+  return handleResponse(response);
+}
 
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      queryFn: getQueryFn({ on401: "throw" }),
-      refetchInterval: false,
-      refetchOnWindowFocus: false,
-      staleTime: Infinity,
-      retry: false,
-    },
-    mutations: {
+      queryFn: defaultFetcher,
+      staleTime: 1000 * 60,
       retry: false,
     },
   },
