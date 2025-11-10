@@ -1,0 +1,186 @@
+Build a full MERN e-commerce web application with an admin dashboard. Produce working backend and frontend code, a clear folder structure, and a README with setup and test credentials. Implement the features and APIs below; make the app ready to run locally (npm scripts) and include example environment variables and seed data.
+
+General
+
+Stack: Node.js + Express + MongoDB (Mongoose) for backend; React (create-react-app or Vite) for frontend.
+
+Use MVC-style organization for the server, and a clear component + page structure for the client.
+
+Include README with setup steps, environment variables, sample admin credentials, and screenshots placeholders.
+
+Provide seed script to create sample products and one admin user.
+
+Backend — Models
+
+Product
+
+fields: title, description, price, category, stock (number), images (array of URLs), createdAt, updatedAt
+
+Order
+
+fields: orderId (unique), user (ref), items (array of {product: ref, qty, price}), totalAmount, shipping {name, phone, address, city, pincode}, orderStatus (Pending/Processing/Shipped/Delivered), paymentStatus (Pending/Completed), createdAt
+
+User
+
+fields: name, email (unique), password (hashed), isAdmin (boolean), createdAt
+
+Backend — Auth & Security
+
+JWT authentication for users and admin. Issue token on login; middleware to protect routes and check admin flag.
+
+Store JWT secret and token expiry as env variables.
+
+Hash passwords with bcrypt.
+
+Implement token expiry handling (frontend should auto-logout on expiry).
+
+Backend — File Uploads
+
+Use Multer for multipart handling.
+
+Upload images to Cloudinary (use CLOUDINARY_URL or CLOUD_NAME/KEY/SECRET env vars).
+
+Support multiple image uploads per product and return stored URLs in product records.
+
+Backend — API Endpoints
+
+Products:
+
+GET /api/products — list with pagination, search (by title), category filter, sorting (price asc/desc)
+
+GET /api/products/:id — get single product
+
+POST /api/products — create product (admin only, support multipart images)
+
+PUT /api/products/:id — update product (admin only, allow image update)
+
+DELETE /api/products/:id — delete product (admin only)
+
+Orders:
+
+POST /api/orders — create order (authenticated user)
+
+GET /api/orders — list all orders (admin only)
+
+GET /api/orders/user/:userId — list orders for a user (owner or admin)
+
+PUT /api/orders/:id/status — update orderStatus (admin only)
+
+Admin:
+
+GET /api/admin/dashboard — return totals: totalProducts, totalOrders, totalRevenue, pendingOrdersCount
+
+Auth:
+
+POST /api/auth/register — register user
+
+POST /api/auth/login — login user, return JWT and basic profile
+
+GET /api/auth/me — return user profile (protected)
+
+Backend — Extras
+
+Validate inputs and return consistent error responses.
+
+Implement pagination metadata (page, pages, total).
+
+Auto-update product stock after successful order placement (bonus).
+
+Simple logging middleware and basic error handler.
+
+Frontend — Pages & Features
+
+Routing with React Router.
+
+State management: Context API (or Redux) for auth, cart, and app state.
+
+Responsive UI (mobile + desktop). Clean, minimal layout.
+
+Pages:
+
+Home / Products: grid with product cards, category filters, search box, sort dropdown, pagination
+
+Product Detail: image gallery, title, price, description, stock, quantity selector, add to cart
+
+Cart: list items, update qty, remove item, show subtotal and proceed to checkout
+
+Checkout: shipping form, order summary, place order (simulate payment)
+
+My Orders: list user orders, view order details and status
+
+Auth: Register and Login pages; store token in localStorage and attach to API calls
+
+Admin Dashboard: display stats (products, orders, revenue, pending), recent orders list
+
+Admin Manage Products: table list, add new product form with multi-image upload, edit and delete actions
+
+Admin Manage Orders: list orders with ability to change order status dropdown and view details
+
+Notifications: show loading, success, and error toasts for API actions.
+
+Form validation on create/edit checkout forms.
+
+Protect admin routes on frontend (redirect non-admins).
+
+Auto-logout when token expires.
+
+UX details
+
+Product card should show image, title, price and Add to Cart button.
+
+Product gallery with thumbnails and main image.
+
+Cart shows totals and shipping cost calculation (simple flat fee).
+
+Checkout should simulate payment (no real gateway required) but design hooks for Stripe/Razorpay integration; if possible implement a test integration as bonus.
+
+Dev & Deployment
+
+Provide .env.example for both server and client with necessary variables:
+
+SERVER: PORT, MONGO_URI, JWT_SECRET, JWT_EXPIRES_IN, CLOUDINARY_* or CLOUDINARY_URL
+
+CLIENT: REACT_APP_API_URL
+
+NPM scripts:
+
+Server: npm run dev (nodemon), npm start (production)
+
+Client: npm start, npm build
+
+Root: optionally a dev script to run server + client concurrently
+
+README should include:
+
+Project summary
+
+Local setup steps (install, env, seed, run)
+
+Admin test credentials (e.g., admin@example.com
+ / password123)
+
+API documentation summary (endpoints, auth)
+
+Feature checklist and any bonus features included
+
+Quality
+
+Include sample seed data (5–10 products) and one admin + one regular user.
+
+Ensure CORS configured for client-server local development.
+
+Add minimal unit or integration tests for at least core backend routes (optional but preferred).
+
+Keep code modular and well-commented.
+
+Acceptance criteria
+
+Cloning the repo, installing deps, setting env, running seed, and starting server/client results in a fully functional app.
+
+Admin can create/update/delete products including uploading images.
+
+User can register/login, add to cart, checkout (simulate), and view orders.
+
+Admin dashboard shows accurate stats.
+
+README contains runnable instructions and sample credentials.
